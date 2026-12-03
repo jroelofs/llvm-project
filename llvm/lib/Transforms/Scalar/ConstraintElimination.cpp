@@ -2276,8 +2276,10 @@ static std::optional<bool> checkCondition(CmpInst::Predicate Pred, Value *A,
     }
   }
 
-  // TODO: check the inverse predicate, to prove the condition is false.
-  if (isSignedMinMaxCmpKnownTrue(Pred, A, B, Info)) {
+  for (bool Inverse : {false, true}) {
+    CmpInst::Predicate P = Inverse ? CmpInst::getInversePredicate(Pred) : Pred;
+    if (!isSignedMinMaxCmpKnownTrue(P, A, B, Info))
+      continue;
     if (!DebugCounter::shouldExecute(EliminatedCounter))
       return std::nullopt;
 
@@ -2287,7 +2289,7 @@ static std::optional<bool> checkCondition(CmpInst::Predicate Pred, Value *A,
       dbgs() << " implied by signed min/max operand decomposition\n";
       Info.getCS(/*IsSigned*/ true).dump();
     });
-    return true;
+    return !Inverse;
   }
 
   return std::nullopt;
